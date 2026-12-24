@@ -43,7 +43,16 @@ jobs:
       - name: Tester
         if: steps.version.outputs.nouvelle == 'oui'
         shell: pwsh
-        run: dotnet run --project tests
+        run: |
+          [Console]::OutputEncoding = [Text.Encoding]::UTF8
+          $sortie = dotnet run --project tests 2>&1 | ForEach-Object { "$_" }
+          $code = $LASTEXITCODE
+          $sortie
+          # Les échecs sont affichés en résumé de la fabrication.
+          if ($code -ne 0) {
+            $sortie | Where-Object { $_ -match '^ECHEC|error|Unhandled|Exception|^\s+at ' } | Select-Object -Unique -First 8 | ForEach-Object { Write-Host "::error::$_" }
+          }
+          exit $code
 
       - name: Fabriquer l'exe
         if: steps.version.outputs.nouvelle == 'oui'
