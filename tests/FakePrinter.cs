@@ -19,7 +19,9 @@ public class FakePrinter
     public FakePrinter Start()
     {
         Listen(631);
-        if (Kind != "laser") Listen(Kind == "multi" ? 8080 : 80);
+        if (Kind == "multi") Listen(8080);
+        // Le port 80 est déjà pris sur les machines de GitHub : ce modèle n'a de toute façon pas de scanner utilisable.
+        if (Kind == "airprint") try { Listen(80); } catch (SocketException) { Console.WriteLine($"PORT 80 déjà pris sur {Host}, ignoré"); }
         return this;
     }
 
