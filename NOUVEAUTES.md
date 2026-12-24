@@ -1,0 +1,5 @@
+- Première version publique
+- Installation avec raccourcis, mise à jour et désinstallation
+- Réglages et données rangés dans le dossier du logiciel
+- Texte des documents chiffré, pages temporaires toujours effacées
+- Plusieurs imprimantes, avec des options adaptées à chacune

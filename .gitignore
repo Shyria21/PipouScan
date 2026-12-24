@@ -1,0 +1,18 @@
+# Fichiers fabriqués
+bin/
+obj/
+dist/
+publish/
+*.exe
+
+# Réglages et textes personnels
+Donnees/
+reglages.json
+textes.*
+journal.txt
+
+# Outils et maquettes, propres à ce PC
+maquette/
+.claude/
+.vs/
+*.user
