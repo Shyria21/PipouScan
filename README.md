@@ -4,7 +4,7 @@ Scanner, imprimer et copier avec ton imprimante réseau, sans le logiciel du fab
 
 ## [Télécharger PipouScan](https://github.com/Shyria21/PipouScan/releases/latest/download/PipouScan.exe)
 
-Pour Windows 10 et 11 (64 bits). Ouvre le fichier téléchargé, puis clique sur « Installer » : aucun droit administrateur n'est nécessaire. Pour mettre à jour, télécharge la nouvelle version et ouvre-la, tes réglages sont gardés.
+Pour Windows 10 et 11 (64 bits). Ouvre le fichier téléchargé, puis clique sur « Installer » : aucun droit administrateur n'est nécessaire. Ensuite, PipouScan te prévient quand une nouvelle version sort et l'installe en un clic, en gardant tes réglages.
 
 Pour le retirer : Paramètres de Windows, Applications installées, PipouScan. Tes documents scannés restent sur le PC.
 
@@ -33,7 +33,7 @@ Si ton antivirus signale un virus, ne force pas l'ouverture.
 
 ## Tes données
 
-PipouScan n'envoie tes documents nulle part : il parle seulement à ton imprimante, et le texte est lu par Windows, sur ton PC.
+PipouScan n'envoie tes documents nulle part : ils ne vont qu'à ton imprimante, et le texte est lu par Windows, sur ton PC. Il demande aussi à GitHub si une nouvelle version existe, ce qui se désactive dans les réglages.
 
 Tout est rangé dans `%LOCALAPPDATA%\Programs\PipouScan` : le programme, et `Donnees` (réglages, journal, texte des documents chiffré pour ton compte Windows, pages en cours). Sans installation, les données sont dans `%LOCALAPPDATA%\PipouScan`.
 
@@ -45,9 +45,9 @@ Il faut le SDK .NET 10.
 - Tester, sans papier ni encre, avec trois fausses imprimantes : `dotnet run --project tests`. Ajouter l'adresse d'une vraie imprimante vérifie aussi les réglages auprès d'elle, sans rien imprimer.
 - Fausses imprimantes seules : `dotnet run --project tests -- faux <dossier de traces> <image JPEG>` (adresses 127.0.0.2 à 127.0.0.4).
 - Essayer l'application sans fenêtre visible : définir `PIPOUSCAN_DIR` (dossier de réglages séparé) et `PIPOUSCAN_INVISIBLE=1`.
-- Essayer l'installation à part : définir `PIPOUSCAN_ESSAI_RACINE` (dossier d'essai). Sans fenêtre : `PipouScan.exe --install --quiet` et `PipouScan.exe --uninstall --quiet`.
+- Essayer l'installation à part : définir `PIPOUSCAN_ESSAI_RACINE` (dossier d'essai). Sans fenêtre : `PipouScan.exe --install --quiet` et `PipouScan.exe --uninstall --quiet`. Avec `PIPOUSCAN_INVISIBLE=1`, `PIPOUSCAN_MAJ_TEST` remplace GitHub par un serveur de ce PC.
 
-Le code est dans `src/` : `Escl.cs` (scanner), `Ipp.cs` (imprimante), `Printers.cs` (liste, capacités, recherche sur le réseau), `Printing.cs` (mise en page), `Imaging.cs` (images et PDF), `Text.cs` (lecture du texte, recherche, fusion), `Installer.cs` et `InstallWindow.cs` (installation), `Bridge.cs` (lien avec l'interface), `ui/` (interface).
+Le code est dans `src/` : `Escl.cs` (scanner), `Ipp.cs` (imprimante), `Printers.cs` (liste, capacités, recherche sur le réseau), `Printing.cs` (mise en page), `Imaging.cs` (images et PDF), `Text.cs` (lecture du texte, recherche, fusion), `Installer.cs` et `InstallWindow.cs` (installation), `Updater.cs` (nouvelles versions), `Bridge.cs` (lien avec l'interface), `ui/` (interface).
 
 ## Publier une nouvelle version
 

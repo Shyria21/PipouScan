@@ -22,7 +22,13 @@ public class Program : Application
         bool quiet = args.Contains("--quiet");
         if (args.Contains("--uninstall")) return Installer.Uninstall(quiet);
         var app = new Program { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-        if (args.Contains("--install") && quiet) return Installer.Install() is { } why ? Fail(why) : 0;
+        if (args.Contains("--install") && quiet)
+        {
+            var why = Installer.Install();
+            // Mise à jour demandée depuis le logiciel : il est rouvert, même si elle a échoué.
+            if (args.Contains("--ouvrir")) Installer.Launch([why == null ? "--maj-faite" : "--maj-ratee"]);
+            return why == null ? 0 : Fail(why);
+        }
         if (!Installer.IsInstalled && string.IsNullOrEmpty(Environment.GetEnvironmentVariable("PIPOUSCAN_DIR")))
         {
             var there = Installer.InstalledVersion;
@@ -44,7 +50,7 @@ public class Program : Application
         if (!first) { show.Set(); return 0; } // déjà lancé : on demande à l'autre de s'afficher
         Installer.Tidy();
         app.DispatcherUnhandledException += (_, e) => { Log.Write(e.Exception); e.Handled = true; };
-        var win = new MainWindow(Config.Load());
+        var win = new MainWindow(Config.Load()) { Note = args.Contains("--maj-faite") ? "faite" : args.Contains("--maj-ratee") ? "ratee" : "" };
         var reg = ThreadPool.RegisterWaitForSingleObject(show, (_, _) => app.Dispatcher.BeginInvoke(win.ShowFull), null, -1, false);
         var bye = ThreadPool.RegisterWaitForSingleObject(quit, (_, _) => app.Dispatcher.BeginInvoke(win.QuitIfIdle), null, -1, false);
         if (!args.Contains("--tray") || !win.Cfg.Tray) win.ShowFull();
@@ -79,6 +85,35 @@ public class MainWindow : Window
         if (Program.Hidden) { WindowStartupLocation = WindowStartupLocation.Manual; ShowActivated = false; ShowInTaskbar = false; Offscreen(); }
         Loaded += async (_, _) => await Start();
         SyncTray();
+        Dispatcher.BeginInvoke(WatchUpdates); // une fois la boucle de la fenêtre lancée, pour rester sur son thread
+    }
+
+    // ---- Nouvelles versions ----
+    /// <summary>Résultat d'une mise à jour, à dire une fois à l'ouverture.</summary>
+    public string Note { get; set; } = "";
+    public Updater Upd { get; } = new(Installer.Current, Installer.UpdateDir, Program.Hidden ? Environment.GetEnvironmentVariable("PIPOUSCAN_MAJ_TEST") : null);
+
+    async Task WatchUpdates()
+    {
+        await Task.Delay(Program.Hidden ? 1000 : 5000);
+        while (true)
+        {
+            var wait = TimeSpan.FromHours(12);
+            if (Cfg.Updates) try { await CheckUpdate(); } catch { wait = TimeSpan.FromMinutes(15); } // souvent pas encore de réseau : on réessaie sans déranger
+            await Task.Delay(wait);
+        }
+    }
+
+    public async Task<bool> CheckUpdate()
+    {
+        bool found = await Upd.Check();
+        bridge?.TellUpdate();
+        if (found && !IsVisible && tray != null && Cfg.UpdateTold != Upd.Available!.Version.ToString())
+        {
+            tray.ShowBalloonTip(8000, $"PipouScan {Upd.Available.Version} est disponible", "Clique ici pour voir les nouveautés et mettre à jour.", Forms.ToolTipIcon.None);
+            Cfg.UpdateTold = Upd.Available.Version.ToString(); Cfg.Save();
+        }
+        return found;
     }
 
     const double Away = -20000;
@@ -107,6 +142,7 @@ public class MainWindow : Window
         tray.ContextMenuStrip.Items.Add(new Forms.ToolStripSeparator());
         tray.ContextMenuStrip.Items.Add("À propos", null, (_, _) => { ShowFull(); if (bridge != null) bridge.About(); else aboutWanted = true; });
         tray.ContextMenuStrip.Items.Add("Quitter", null, (_, _) => Quit());
+        tray.BalloonTipClicked += (_, _) => ShowFull();
         tray.MouseClick += (_, e) => { if (e.Button == Forms.MouseButtons.Left) { if (Mini && IsVisible) Hide(); else ShowMini(); } };
     }
 

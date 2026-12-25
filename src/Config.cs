@@ -31,6 +31,10 @@ public class Config
     public string Template { get; set; } = "{date} {nom}";
     public bool Tray { get; set; } = true;
     public bool TrayTold { get; set; }
+    /// <summary>Chercher les nouvelles versions sur GitHub.</summary>
+    public bool Updates { get; set; } = true;
+    /// <summary>Dernière version annoncée près de l'horloge : une seule bulle par version.</summary>
+    public string UpdateTold { get; set; } = "";
     public List<Shortcut> Shortcuts { get; set; } =
     [
         new() { Name = "Facture vers PDF", DocName = "Facture", Folder = "Factures" },

@@ -116,3 +116,14 @@ public class FakePrinter
         new() { Host = "127.0.0.4", Kind = "airprint", Model = "Essai AirPrint", Uuid = "00000000-0000-0000-0000-0000000000a4", Page = page, Folder = folder }
     ];
 }
+
+/// <summary>Faux serveur web, sans réseau.</summary>
+public class FakeWeb(Func<string, (int Code, byte[] Body)> answer) : System.Net.Http.HttpMessageHandler
+{
+    protected override Task<System.Net.Http.HttpResponseMessage> SendAsync(System.Net.Http.HttpRequestMessage q, CancellationToken stop)
+    {
+        var (code, body) = answer(q.RequestUri!.ToString());
+        return Task.FromResult(new System.Net.Http.HttpResponseMessage((HttpStatusCode)code) { Content = new System.Net.Http.ByteArrayContent(body) });
+    }
+}
+public class Now(Action<int> f) : IProgress<int> { public void Report(int v) => f(v); }

@@ -7,7 +7,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="..\src\Ipp.cs;..\src\Escl.cs;..\src\Imaging.cs;..\src\Printing.cs;..\src\Text.cs;..\src\Config.cs;..\src\Printers.cs;..\src\Installer.cs" />
+    <Compile Include="..\src\Ipp.cs;..\src\Escl.cs;..\src\Imaging.cs;..\src\Printing.cs;..\src\Text.cs;..\src\Config.cs;..\src\Printers.cs;..\src\Installer.cs;..\src\Updater.cs" />
     <PackageReference Include="PDFsharp" Version="6.2.4" />
   </ItemGroup>
 </Project>

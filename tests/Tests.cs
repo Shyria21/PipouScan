@@ -252,6 +252,28 @@ await Img.Sta(() =>
     Check("Liste enregistrée et relue", d.Printers.Count == 2 && d.Printer!.Name == "Salon" && d.Printer.Caps.Sizes.Contains("A4") && !File.ReadAllText(Path.Combine(dir, "reglages.json")).Contains("OldHost"));
 }
 
+// Nouvelles versions, avec un faux GitHub.
+{
+    var exe = new byte[300_000]; new Random(3).NextBytes(exe);
+    string hash = "sha256:" + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(exe)).ToLowerInvariant(), good = "https://github.com/Shyria21/PipouScan/releases/download/v2.4.0/PipouScan.exe";
+    var box = Path.Combine(dir, "maj");
+    Updater Up(string tag, string url, string? digest, byte[] sent, int code = 200) => new(new(2, 3, 0), box, null, new FakeWeb(u => u.EndsWith("/latest")
+        ? (code, System.Text.Encoding.UTF8.GetBytes(System.Text.Json.JsonSerializer.Serialize(new { tag_name = tag, body = "Texte\r\n- Une chose\r\n- Une autre", assets = new[] { new { name = "PipouScan.exe", size = exe.Length, browser_download_url = url, digest } } })))
+        : (200, sent)));
+    async Task<bool> Fails<T>(Func<Task> f) where T : Exception { try { await f(); return false; } catch (T) { return true; } }
+    var up = Up("v2.4.0", good, hash, exe);
+    Check("Nouvelle version trouvée, avec ses nouveautés", await up.Check() && up.Available!.Version == new Version(2, 4, 0) && up.Available.Notes.SequenceEqual(["Une chose", "Une autre"]));
+    int seen = 0; var got = await up.Download(new Now(p => seen = p), default);
+    Check("Mise à jour téléchargée et vérifiée", File.ReadAllBytes(got).SequenceEqual(exe) && seen == 100);
+    Check("Même version ou plus ancienne : rien à annoncer", !await Up("v2.3.0", good, hash, exe).Check() && !await Up("v2.2.9", good, hash, exe).Check() && !await Up("", "", null, [], 404).Check());
+    Check("Version 2.10 plus récente que 2.3", await Up("v2.10.0", good, hash, exe).Check());
+    Check("Sans empreinte ou venue d'ailleurs : refusée", await Fails<InvalidDataException>(() => Up("v2.4.0", good, null, exe).Check()) && await Fails<InvalidDataException>(() => Up("v2.4.0", "https://exemple.test/PipouScan.exe", hash, exe).Check()));
+    File.Delete(got);
+    foreach (var (n, sent) in new[] { ("modifié", exe.Select((b, i) => i == 5 ? (byte)~b : b).ToArray()), ("incomplet", exe[..1000]), ("trop gros", [.. exe, 1]) })
+    { var bad = Up("v2.4.0", good, hash, sent); await bad.Check(); Check($"Fichier {n} : refusé et effacé", await Fails<InvalidDataException>(() => bad.Download(null, default)) && !File.Exists(got)); }
+    Check("GitHub en panne : signalé", await Fails<System.Net.Http.HttpRequestException>(() => Up("v2.4.0", good, hash, exe, 503).Check()));
+}
+
 Check("Intervalle « 1-3, 5 »", new PrintOptions { Range = "1-3, 5" }.Pages(6).SequenceEqual([0, 1, 2, 4]));
 try { new PrintOptions { Range = "1-x" }.Pages(3); Check("Intervalle faux refusé", false); } catch (UserError) { Check("Intervalle faux refusé", true); }
 Check("Adresse piégée refusée", !Discovery.ValidHost("a/b") && !Discovery.ValidHost("x:80@y") && Discovery.ValidHost("192.168.1.20"));

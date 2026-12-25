@@ -32,7 +32,9 @@ public static class Installer
     static string Exe => Environment.ProcessPath!;
 
     public static bool IsInstalled => Same(Exe, InstalledExe);
-    public static string DataDir => IsInstalled ? Data : OldData;
+    /// <summary>Une mise à jour téléchargée, ouverte depuis le dossier d'installation, utilise les mêmes données.</summary>
+    public static string DataDir => Path.GetFullPath(Exe).StartsWith(Dir + @"\", StringComparison.OrdinalIgnoreCase) ? Data : OldData;
+    public static string UpdateDir => Path.Combine(DataDir, "MiseAJour");
     public static Version Current { get; } = VersionOf(Environment.ProcessPath!) ?? new(0, 0, 0);
     public static Version? InstalledVersion => VersionOf(InstalledExe);
 
@@ -103,7 +105,7 @@ public static class Installer
     static void Wipe(string data)
     {
         foreach (var f in Files.SelectMany(f => new[] { f, f + ".tmp" })) try { File.Delete(Path.Combine(data, f)); } catch (Exception e) when (Disk(e)) { }
-        foreach (var d in new[] { "WebView2", "Temporaire" }) try { Directory.Delete(Path.Combine(data, d), true); } catch (Exception e) when (Disk(e)) { }
+        foreach (var d in new[] { "WebView2", "Temporaire", "MiseAJour" }) try { Directory.Delete(Path.Combine(data, d), true); } catch (Exception e) when (Disk(e)) { }
         try { Directory.Delete(data); } catch (Exception e) when (Disk(e)) { }
     }
 
@@ -211,6 +213,11 @@ public static class Installer
     {
         if (IsInstalled)
             foreach (var f in Directory.GetFiles(Dir, Name + ".*.exe")) try { File.Delete(f); } catch (Exception e) when (Disk(e)) { }
+        // Le fichier d'une mise à jour, qui finit peut-être de se fermer.
+        if (Directory.Exists(UpdateDir)) _ = Task.Run(async () =>
+        {
+            for (int i = 0; i < 10; i++) { try { Directory.Delete(UpdateDir, true); return; } catch (Exception e) when (Disk(e)) { await Task.Delay(1000); } }
+        });
         // Avant la 2.2, les pages en cours étaient dans le dossier temporaire de Windows.
         if (TestRoot is null)
             foreach (var d in Directory.GetDirectories(Path.GetTempPath(), Name + "-*"))

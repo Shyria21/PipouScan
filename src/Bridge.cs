@@ -39,7 +39,7 @@ public class Bridge : IDisposable
         Directory.CreateDirectory(temp);
         cmds = new()
         {
-            ["init"] = a => { win.ApplyTheme(cfg.Theme); _ = Watch(); if (status != null) Send(status); return Ok(new { cfg, prs = Prs(), files = Files(), mini = win.Mini, ocr = Ocr.Available, dir = Config.Dir, installed = Installer.IsInstalled, startup = Startup, pages = Pages(), version = Assembly.GetExecutingAssembly().GetName().Version!.ToString(3) }); },
+            ["init"] = a => { win.ApplyTheme(cfg.Theme); _ = Watch(); if (status != null) Send(status); var note = win.Note; win.Note = ""; return Ok(new { cfg, upd = Update(), note, prs = Prs(), files = Files(), mini = win.Mini, ocr = Ocr.Available, dir = Config.Dir, installed = Installer.IsInstalled, startup = Startup, pages = Pages(), version = Assembly.GetExecutingAssembly().GetName().Version!.ToString(3) }); },
             ["scan"] = Scan,
             ["scanBacks"] = ScanBacks,
             ["flipBacks"] = _ => { if (fronts != null && backs != null) { backs.Reverse(); Interleave(); } return Ok(Pages()); },
@@ -85,6 +85,8 @@ public class Bridge : IDisposable
             ["selectPrinter"] = a => { Use(Prn(a)); return Ok(Prs()); },
             ["renamePrinter"] = a => { var p = Prn(a); p.Name = Unique(Str(a, "name"), p); cfg.Save(); return Ok(Prs()); },
             ["removePrinter"] = RemovePrinter,
+            ["checkUpdate"] = async _ => { try { return await win.CheckUpdate(); } catch (Exception e) { Log.Write("Recherche de mise à jour : " + e.Message); throw new UserError("GitHub ne répond pas. Vérifie ta connexion Internet, puis réessaie."); } },
+            ["update"] = _ => RunUpdate(),
             ["discord"] = _ => { Shell("https://discord.com/users/199703695351480320"); return Ok(null); },
             ["printerPage"] = _ => { Shell($"http://{Host}/"); return Ok(null); },
         };
@@ -687,10 +689,42 @@ public class Bridge : IDisposable
     {
         if (a.TryGetProperty("theme", out var t)) { cfg.Theme = t.GetString()!; win.ApplyTheme(cfg.Theme); }
         if (a.TryGetProperty("template", out var m)) cfg.Template = string.IsNullOrWhiteSpace(m.GetString()) ? "{date} {nom}" : m.GetString()!;
+        if (a.TryGetProperty("updates", out var z)) cfg.Updates = z.GetBoolean();
         if (a.TryGetProperty("tray", out var y)) { cfg.Tray = y.GetBoolean(); win.SyncTray(); if (!cfg.Tray) Startup = false; }
         if (a.TryGetProperty("startup", out var u)) { Startup = u.GetBoolean(); if (Startup) { cfg.Tray = true; win.SyncTray(); } }
         cfg.Save();
         return Ok(new { cfg, startup = Startup });
+    }
+
+    // ---- Mise à jour ----
+    int updating = -1; // pourcentage téléchargé, -1 si rien n'est en cours
+    object? Update() => win.Upd.Available is { } r ? new { version = r.Version.ToString(3), notes = r.Notes, mb = (int)Math.Ceiling(r.Size / 1048576.0), pct = updating, installed = Installer.IsInstalled } : null;
+    public void TellUpdate() => Send(new { ev = "update", upd = Update() });
+
+    async Task<object?> RunUpdate()
+    {
+        if (!Installer.IsInstalled) { Shell(Updater.Page); return null; } // sans installation, l'utilisateur range son fichier lui-même
+        if (updating >= 0) return null;
+        void Free() { if (Unsaved > 0) throw new UserError("Enregistre ou abandonne d'abord le scan en cours, puis relance la mise à jour."); if (Working) throw new UserError("Attends la fin du travail en cours, puis relance la mise à jour."); }
+        Free();
+        updating = 0; TellUpdate();
+        try
+        {
+            var step = new Progress<int>(p => { if (updating >= 0) { updating = p; TellUpdate(); } });
+            string file;
+            try { file = await Task.Run(() => win.Upd.Download(step, life.Token)); }
+            catch (Exception e) when (e is HttpRequestException or IOException or InvalidDataException or UnauthorizedAccessException || e is OperationCanceledException && !life.IsCancellationRequested)
+            {
+                Log.Write("Mise à jour : " + e);
+                throw new UserError(e is InvalidDataException ? "Le fichier téléchargé est abîmé. Réessaie." : "Le téléchargement a échoué. Vérifie ta connexion Internet, puis réessaie.");
+            }
+            Free(); // un scan a pu être lancé pendant le téléchargement
+            // Le nouveau fichier demande à celui-ci de se fermer, prend sa place, puis rouvre PipouScan.
+            using (Process.Start(new ProcessStartInfo(file) { UseShellExecute = false, ArgumentList = { "--install", "--quiet", "--ouvrir" } })) { }
+            await Task.Delay(25000, life.Token);
+            throw new UserError("La mise à jour n'a pas pu s'installer. Quitte PipouScan, puis réessaie.");
+        }
+        finally { updating = -1; TellUpdate(); }
     }
 
     static bool Startup { get => Installer.Startup; set => Installer.Startup = value; }
