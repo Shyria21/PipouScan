@@ -13,6 +13,7 @@
     <Copyright>Shyria</Copyright>
     <!-- Le chemin du projet sur le PC de développement ne doit pas partir avec l'exe. -->
     <PathMap>$(MSBuildProjectDirectory)=/PipouScan</PathMap>
+    <EnableSourceLink>false</EnableSourceLink>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <Product>PipouScan</Product>
     <ApplicationIcon>pipouscan.ico</ApplicationIcon>
