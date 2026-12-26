@@ -18,7 +18,7 @@ wv.addEventListener('message', ({ data: m }) => {
   if (m.ev === 'printers') { gotPrs(m.prs); draw(); if (S.v === 'print' && S.fi) preview(); if (S.v === 'dev') jobsLoad(); return; }
   if (m.ev === 'pages') { S.pages = m.pages; S.cur = S.pages.length - 1; draw(); return; }
   if (m.ev === 'mini') { S.mini = m.on; if (S.mini) docsLoad(); draw(); return; }
-  if (m.ev === 'update') { const o = S.upd, busy = x => x && x.pct >= 0; S.upd = m.upd; if (busy(o) && busy(m.upd)) { if ($('#updp')) $('#updp').textContent = updMsg(); } else draw(); return; }
+  if (m.ev === 'update') { const o = S.upd, busy = x => x && x.pct >= 0; S.upd = m.upd; abDraw(); if (busy(o) && busy(m.upd)) { if ($('#updp')) $('#updp').textContent = updMsg(); } else draw(); return; }
   if (m.ev === 'about') { const go = () => S.version ? about() : setTimeout(go, 100); go(); return; }
   if (m.ev === 'diag') { S.diag = m.steps; if (S.v === 'dev') draw(); return; }
   if (m.ev === 'reading') { const had = S.reading; S.reading = m.left; if (S.v === 'docs' && !S.mini) { const x = $('#reading'); if (x) x.textContent = readMsg(); if (S.q && m.left !== had) search(); } return; }
@@ -123,7 +123,7 @@ const V = {
     return `<section class="${on ? 'on' : ''}" style="background:${c}" data-a="door" data-v="${k}"><div class="ar"><span class="pp">${k === 'scan' && N ? pg(S.pages[S.cur], 500) : demo(k === 'copy' && S.o.copy < 2 ? 'courrier' : a)}</span>${mine ? beam : ''}</div><h2><button data-a="door" data-v="${k}">${n}</button></h2><div class="opt">${done
       ? `<p>${N} page${N > 1 ? 's prêtes' : ' prête'}</p><button class="go" data-a="save" ${S.busy ? 'disabled' : ''}>Enregistrer</button><button data-a="hscan" ${dis ? 'disabled' : ''}>Ajouter une page</button><button data-a="go" data-v="scan">Retoucher</button><button class="ln" data-a="clear">Abandonner ce scan</button>`
       : miss ? `<p>${miss}</p>` : `${o.map((x, i) => `<button id="o-${k}${i}" data-a="opt" data-v="${k}${i}" aria-pressed="${S.o[k] == i}" ${S.busy ? 'disabled' : ''}>${x}</button>`).join('')}${k === 'copy' ? `<div class="stp"><span>Copies</span><button data-a="cop" data-v="-1" aria-label="Une copie de moins">−</button><b>${S.cc}</b><button data-a="cop" data-v="1" aria-label="Une copie de plus">+</button></div>` : ''}<button class="go" data-a="h${k}" ${dis ? 'disabled' : ''}>${mine ? 'En cours…' : k === 'print' && S.o.print == 2 ? 'Choisir un scan' : go}</button>${mine ? '<button class="ln" data-a="stop">Annuler</button>' : `<button class="ln" data-a="full" data-v="${k}">Tous les réglages</button>`}`}</div></section>`;
-  }).join('')}</div><footer><b><i class="dot ${bad() ? 'x' : S.p.st === 'wait' ? 'w' : ''}"></i>${who()}${stName()}</b>${pills()}<span>${[['docs', 'Documents'], ['flash', 'Raccourcis'], ['dev', 'Imprimante'], ['set', 'Réglages']].map(x => `<button data-a="go" data-v="${x[0]}">${x[1]}</button>`).join('')}</span></footer></div>`,
+  }).join('')}</div><footer><b><i class="dot ${bad() ? 'x' : S.p.st === 'wait' ? 'w' : ''}"></i>${who()}${stName()}</b>${pills()}<span>${[['docs', 'Documents'], ['flash', 'Raccourcis'], ['dev', 'Imprimante'], ['set', 'Réglages']].map(x => `<button data-a="go" data-v="${x[0]}">${x[1]}</button>`).join('')}<button data-a="about">À propos</button></span></footer></div>`,
 
   scan: () => {
     const p = S.pages[S.cur], adf = S.src !== 'vitre', mine = S.busy === 'scan';
@@ -263,11 +263,32 @@ const updBar = () => {
 const updMini = () => S.upd && (S.upd.pct >= 0 || S.later !== S.upd.version) ? `<div class="updm" role="status"><span id="updp">${S.upd.pct >= 0 ? updMsg() : `Version ${esc(S.upd.version)} disponible`}</span>${S.upd.pct >= 0 ? '' : act('update', S.upd.installed ? 'Mettre à jour' : 'Télécharger', 'p t2')}</div>` : '';
 
 // ---- À propos ----
-const NEWS = ['PipouScan te prévient quand une nouvelle version sort', 'Mise à jour en un clic, avec la liste des nouveautés'];
-const about = () => ask(`<div class="ab"><img class="lg" src="logo.png" alt=""><h2>PipouScan</h2><p>Version ${esc(S.version || '')}</p><p>Scanner, imprimer et copier, sans le logiciel du fabricant.</p>
+const NEWS = ['À propos indique si tu as la dernière version', 'À propos s’ouvre aussi depuis l’accueil'];
+let seen = 0, look = ''; // dernière vérification réussie ; look : '' | 'on' (en cours) | 'ko' (échec)
+const abState = () => {
+  const u = S.upd, tag = (c, t) => `<span class="tag"><i class="dot ${c}"></i>${t}</span>`;
+  if (u && u.pct >= 0) return tag('w', updMsg());
+  if (u) return tag('w', `Version ${esc(u.version)} disponible`) + act('update', u.installed ? 'Mettre à jour' : 'Télécharger', 'p t2');
+  if (look === 'on') return tag('w', 'Vérification…');
+  if (look === 'ko') return tag('x', 'Vérification impossible') + act('abchk', 'Réessayer', 't t2');
+  return seen ? tag('', 'C’est la dernière version') : act('abchk', 'Vérifier les mises à jour', 't2');
+};
+const abDraw = () => { if ($('#abst')) $('#abst').innerHTML = abState(); };
+async function abCheck() {
+  if (look === 'on') return;
+  look = 'on'; abDraw();
+  try { await call('checkUpdate'); seen = Date.now(); look = ''; } catch { look = 'ko'; }
+  abDraw();
+}
+const about = () => {
+  if (Date.now() - seen > 6e5) seen = 0; // au-delà de 10 minutes, on revérifie
+  ask(`<div class="ab"><img class="lg" src="logo.png" alt=""><h2>PipouScan</h2><p>Version ${esc(S.version || '')}</p><div id="abst" role="status"></div><p>Scanner, imprimer et copier, sans le logiciel du fabricant.</p>
 <section><h3>Nouveautés de cette version</h3><ul>${NEWS.map(x => `<li>${x}</li>`).join('')}</ul></section>
 <section class="cr"><img src="createur.png" alt=""><div><span class="m s">Créé par</span><b>S Ħ Y Ŕ Ï Λ</b><span class="s">@shivxrush</span></div><button class="b dc" data-a="discord">Ouvrir sur Discord</button></section>
 <button class="b p big" data-a="close" autofocus>Fermer</button></div>`);
+  abDraw();
+  if (S.cfg.updates && !seen && !(S.upd?.pct >= 0)) abCheck(); // jamais sans accord si la recherche est coupée
+};
 
 // ---- Affichage ----
 function draw() {
@@ -454,7 +475,7 @@ const A = {
   updlater: () => { S.later = S.upd?.version; if ($('#dlg').open) shut(); toast('La mise à jour reste disponible dans les réglages'); },
   news: () => { const u = S.upd; ask(`<h2>PipouScan ${esc(u.version)}</h2><ul class="nw">${u.notes.map(x => `<li>${esc(x)}</li>`).join('')}</ul><p class="m s" style="margin-bottom:16px">${u.installed ? `Téléchargement de ${u.mb} Mo, puis PipouScan se rouvre tout seul.` : 'La page de téléchargement s’ouvre dans ton navigateur.'}</p><div class="row">${act('update', u.installed ? 'Mettre à jour' : 'Télécharger', 'p')}${act('updlater', 'Plus tard')}</div>`); return 1; },
   chkupd: () => { S.later = ''; work('upd', async () => { if (!await call('checkUpdate')) toast('PipouScan est à jour'); else $('#main').scrollTop = 0; }); return 1; },
-  about: () => { about(); return 1; }, discord: async () => { await call('discord'); return 1; },
+  about: () => { about(); return 1; }, abchk: () => { abCheck(); return 1; }, discord: async () => { await call('discord'); return 1; },
   undo: async () => { $('#toast').style.display = 'none'; await onUndo?.(); }, close: () => { shut(); }
 };
 const flip = async () => { setPages(await call('flipBacks')); draw(); };

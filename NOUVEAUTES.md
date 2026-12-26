@@ -1,2 +1,2 @@
-- PipouScan te prévient quand une nouvelle version sort
-- Mise à jour en un clic, avec la liste des nouveautés
+- À propos indique si tu as la dernière version
+- À propos s’ouvre aussi depuis l’accueil

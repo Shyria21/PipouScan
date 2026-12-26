@@ -108,6 +108,7 @@ body.mini{grid-template:minmax(0,1fr)/minmax(0,1fr)}body.mini nav{display:none}b
 .ab section{width:100%;background:var(--panel);border-radius:12px;padding:14px 16px;text-align:left;font-size:14px}.ab ul{margin:0;padding-left:18px}.ab li{margin:3px 0}
 .ab .cr{display:flex;flex-wrap:wrap;align-items:center;gap:12px}.ab .cr img{width:54px;height:54px;border-radius:50%}.ab .cr div{display:grid;flex:1;min-width:110px}.ab .cr b{font-size:17px;white-space:nowrap}
 .ab .dc{background:#5865f2;color:#fff}.ab .dc:hover{background:#4752c4}.ab .big{width:100%}
+#abst{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;min-height:38px}.tag{display:inline-flex;align-items:center;background:var(--soft);border-radius:99px;padding:5px 14px;font-size:14px}
 
 /* plusieurs imprimantes */
 .who{width:auto;max-width:260px;min-height:38px;font-weight:600;text-overflow:ellipsis}footer .who{margin-right:10px;max-width:200px}.mi .who{flex:1;min-width:0}.mi .st{white-space:nowrap}
