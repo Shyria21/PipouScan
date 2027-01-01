@@ -1,2 +1,1 @@
-- À propos indique si tu as la dernière version
-- À propos s’ouvre aussi depuis l’accueil
+- Nouvelle icône sur fond noir, sur le bureau et dans la barre des tâches

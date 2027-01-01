@@ -263,7 +263,7 @@ const updBar = () => {
 const updMini = () => S.upd && (S.upd.pct >= 0 || S.later !== S.upd.version) ? `<div class="updm" role="status"><span id="updp">${S.upd.pct >= 0 ? updMsg() : `Version ${esc(S.upd.version)} disponible`}</span>${S.upd.pct >= 0 ? '' : act('update', S.upd.installed ? 'Mettre à jour' : 'Télécharger', 'p t2')}</div>` : '';
 
 // ---- À propos ----
-const NEWS = ['À propos indique si tu as la dernière version', 'À propos s’ouvre aussi depuis l’accueil'];
+const NEWS = ['Nouvelle icône sur fond noir, sur le bureau et dans la barre des tâches'];
 let seen = 0, look = ''; // dernière vérification réussie ; look : '' | 'on' (en cours) | 'ko' (échec)
 const abState = () => {
   const u = S.upd, tag = (c, t) => `<span class="tag"><i class="dot ${c}"></i>${t}</span>`;
