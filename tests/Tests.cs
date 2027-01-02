@@ -249,6 +249,7 @@ await Img.Sta(() =>
     Check("Anciens réglages repris", c.Printers.Count == 1 && c.Printer!.Host == "192.168.1.20" && c.Theme == "Sombre" && c.Folder == "C:\\Scans");
     c.Printers.Add(new() { Host = "10.0.0.2", Name = "Salon" }); c.PrinterId = c.Printers[1].Id; c.Save();
     var d = Config.Load();
+    Check("Icône : fond noir par défaut, choix inconnu sans danger", c.Icon == "Noir" && d.Icon == "Noir" && Installer.IconFile("../x") == Installer.IconFile("Noir") && Installer.IconFile("Blanc") != Installer.IconFile("Sans fond"));
     Check("Liste enregistrée et relue", d.Printers.Count == 2 && d.Printer!.Name == "Salon" && d.Printer.Caps.Sizes.Contains("A4") && !File.ReadAllText(Path.Combine(dir, "reglages.json")).Contains("OldHost"));
 }
 

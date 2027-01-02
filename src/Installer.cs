@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
+using System.Text.Json;
 using System.Windows;
 using Microsoft.Win32;
 
@@ -66,7 +67,7 @@ public static class Installer
             Migrate();
         }
         catch (Exception e) when (Disk(e)) { return "Copie impossible : " + e.Message; }
-        var icon = WriteIcon();
+        var icon = WriteIcon(Chosen());
         // En mise à jour, un raccourci supprimé par l'utilisateur n'est pas recréé.
         foreach (var link in Shortcuts.Where(l => fresh || File.Exists(l))) Shortcut(link, icon);
         Register();
@@ -109,12 +110,36 @@ public static class Installer
         try { Directory.Delete(data); } catch (Exception e) when (Disk(e)) { }
     }
 
-    /// <summary>Windows garde en mémoire l'icône d'un .exe remplacé : le nom de ce fichier change donc avec le logo.</summary>
-    static string WriteIcon()
+    // ---------- Icône ----------
+    /// <summary>Icône intégrée au programme. Un choix inconnu donne celle à fond noir.</summary>
+    public static string IconFile(string choice) => choice switch { "Blanc" => "icone-blanc.ico", "Sans fond" => "icone-sans.ico", _ => "pipouscan.ico" };
+    public static Uri IconUri(string choice) => new("pack://application:,,,/" + IconFile(choice));
+
+    /// <summary>Choix déjà fait, lu dans les réglages du logiciel installé : ce fichier-ci peut être ailleurs.</summary>
+    static string Chosen()
     {
         try
         {
-            using var s = Application.GetResourceStream(new Uri("pack://application:,,,/pipouscan.ico")).Stream;
+            using var d = JsonDocument.Parse(File.ReadAllText(Path.Combine(Data, Files[0])));
+            return d.RootElement.GetProperty("Icon").GetString() ?? "";
+        }
+        catch (Exception e) when (e is JsonException or KeyNotFoundException or InvalidOperationException || Disk(e)) { return ""; }
+    }
+
+    /// <summary>Change l'icône des raccourcis encore présents. Sans installation, il n'y en a pas.</summary>
+    public static void SetIcon(string choice)
+    {
+        if (!IsInstalled) return;
+        var icon = WriteIcon(choice);
+        foreach (var link in Shortcuts.Where(File.Exists)) Shortcut(link, icon);
+    }
+
+    /// <summary>Windows garde en mémoire l'icône d'un .exe remplacé : le nom de ce fichier change donc avec le logo.</summary>
+    static string WriteIcon(string choice)
+    {
+        try
+        {
+            using var s = Application.GetResourceStream(IconUri(choice)).Stream;
             var m = new MemoryStream();
             s.CopyTo(m);
             var file = Path.Combine(Dir, $"logo-{Convert.ToHexString(SHA256.HashData(m.ToArray()))[..8]}.ico");

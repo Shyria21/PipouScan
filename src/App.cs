@@ -80,7 +80,7 @@ public class MainWindow : Window
         Width = 1200; Height = Math.Min(780, SystemParameters.WorkArea.Height); MinWidth = 640; MinHeight = 560;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         Background = new SolidColorBrush(Color.FromRgb(0x2b, 0x25, 0x9c));
-        Icon = BitmapFrame.Create(new Uri("pack://application:,,,/pipouscan.ico"));
+        Icon = BitmapFrame.Create(Installer.IconUri(cfg.Icon));
         Content = web;
         if (Program.Hidden) { WindowStartupLocation = WindowStartupLocation.Manual; ShowActivated = false; ShowInTaskbar = false; Offscreen(); }
         Loaded += async (_, _) => await Start();
@@ -130,13 +130,22 @@ public class MainWindow : Window
         return MessageBox.Show(this, text, "PipouScan", b, i, b == MessageBoxButton.YesNo ? MessageBoxResult.No : MessageBoxResult.OK);
     }
 
+    /// <summary>Applique l'icône choisie à la fenêtre, près de l'horloge et aux raccourcis.</summary>
+    public void SetIcon(string choice)
+    {
+        Cfg.Icon = choice is "Blanc" or "Sans fond" ? choice : "Noir";
+        Icon = BitmapFrame.Create(Installer.IconUri(Cfg.Icon));
+        if (tray != null) { var old = tray.Icon; tray.Icon = TrayIcon(); old?.Dispose(); }
+        Installer.SetIcon(Cfg.Icon);
+    }
+    System.Drawing.Icon TrayIcon() { using var s = Application.GetResourceStream(Installer.IconUri(Cfg.Icon)).Stream; return new(s, Forms.SystemInformation.SmallIconSize); }
+
     // ---- Icône près de l'horloge ----
     public void SyncTray()
     {
         if (Program.Hidden || Cfg.Tray == (tray != null)) return;
         if (!Cfg.Tray) { tray!.Dispose(); tray = null; return; }
-        using var s = Application.GetResourceStream(new Uri("pack://application:,,,/pipouscan.ico")).Stream;
-        tray = new Forms.NotifyIcon { Icon = new System.Drawing.Icon(s, Forms.SystemInformation.SmallIconSize), Text = "PipouScan", Visible = true, ContextMenuStrip = new() };
+        tray = new Forms.NotifyIcon { Icon = TrayIcon(), Text = "PipouScan", Visible = true, ContextMenuStrip = new() };
         tray.ContextMenuStrip.Items.Add("Ouvrir PipouScan", null, (_, _) => ShowFull());
         tray.ContextMenuStrip.Items.Add("Ouvrir le Mini", null, (_, _) => ShowMini());
         tray.ContextMenuStrip.Items.Add(new Forms.ToolStripSeparator());

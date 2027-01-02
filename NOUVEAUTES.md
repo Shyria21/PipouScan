@@ -1,1 +1,1 @@
-- Nouvelle icône sur fond noir, sur le bureau et dans la barre des tâches
+- Choix de l'icône dans les réglages : fond noir, fond blanc ou sans fond

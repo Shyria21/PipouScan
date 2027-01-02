@@ -110,6 +110,8 @@ body.mini{grid-template:minmax(0,1fr)/minmax(0,1fr)}body.mini nav{display:none}b
 .ab .dc{background:#5865f2;color:#fff}.ab .dc:hover{background:#4752c4}.ab .big{width:100%}
 #abst{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;min-height:38px}.tag{display:inline-flex;align-items:center;background:var(--soft);border-radius:99px;padding:5px 14px;font-size:14px}
 
+.ics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.ics button{display:grid;justify-items:center;gap:8px;padding:12px 6px 10px;border-radius:10px;background:var(--soft);font-size:14px}.ics button:hover{filter:brightness(.96)}.ics img{width:64px;height:64px}.ics [aria-pressed=true]{outline:2px solid var(--pri);outline-offset:-2px;font-weight:600}
+
 /* plusieurs imprimantes */
 .who{width:auto;max-width:260px;min-height:38px;font-weight:600;text-overflow:ellipsis}footer .who{margin-right:10px;max-width:200px}.mi .who{flex:1;min-width:0}.mi .st{white-space:nowrap}
 .note{background:var(--soft);border-radius:10px;padding:11px 14px;margin-top:14px}

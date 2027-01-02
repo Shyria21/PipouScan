@@ -28,6 +28,8 @@ public class Config
     [JsonPropertyName("Host"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? OldHost { get; set; }
     public string Folder { get; set; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "PipouScan");
     public string Theme { get; set; } = "Système";
+    /// <summary>Icône de Windows : Noir, Blanc ou Sans fond.</summary>
+    public string Icon { get; set; } = "Noir";
     public string Template { get; set; } = "{date} {nom}";
     public bool Tray { get; set; } = true;
     public bool TrayTold { get; set; }

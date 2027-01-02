@@ -8,7 +8,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>PipouScan</AssemblyName>
     <RootNamespace>PipouScan</RootNamespace>
-    <Version>2.4.1</Version>
+    <Version>2.5.0</Version>
     <Company>Shyria</Company>
     <Copyright>Shyria</Copyright>
     <!-- Le chemin du projet sur le PC de développement ne doit pas partir avec l'exe. -->
@@ -37,6 +37,6 @@
   </Target>
   <ItemGroup>
     <EmbeddedResource Include="ui\**" LogicalName="ui/%(Filename)%(Extension)" />
-    <Resource Include="pipouscan.ico" />
+    <Resource Include="pipouscan.ico;icone-blanc.ico;icone-sans.ico" />
   </ItemGroup>
 </Project>

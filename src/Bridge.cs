@@ -688,6 +688,7 @@ public class Bridge : IDisposable
     Task<object?> SetCfg(JsonElement a)
     {
         if (a.TryGetProperty("theme", out var t)) { cfg.Theme = t.GetString()!; win.ApplyTheme(cfg.Theme); }
+        if (a.TryGetProperty("icon", out var i)) win.SetIcon(i.GetString() ?? "");
         if (a.TryGetProperty("template", out var m)) cfg.Template = string.IsNullOrWhiteSpace(m.GetString()) ? "{date} {nom}" : m.GetString()!;
         if (a.TryGetProperty("updates", out var z)) cfg.Updates = z.GetBoolean();
         if (a.TryGetProperty("tray", out var y)) { cfg.Tray = y.GetBoolean(); win.SyncTray(); if (!cfg.Tray) Startup = false; }
