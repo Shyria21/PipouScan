@@ -1,1 +1,1 @@
-- Choix de l'icône dans les réglages : fond noir, fond blanc ou sans fond
+- Dans À propos, un clic sur « C'est la dernière version » relance la recherche

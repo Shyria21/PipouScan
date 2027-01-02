@@ -263,7 +263,7 @@ const updBar = () => {
 const updMini = () => S.upd && (S.upd.pct >= 0 || S.later !== S.upd.version) ? `<div class="updm" role="status"><span id="updp">${S.upd.pct >= 0 ? updMsg() : `Version ${esc(S.upd.version)} disponible`}</span>${S.upd.pct >= 0 ? '' : act('update', S.upd.installed ? 'Mettre à jour' : 'Télécharger', 'p t2')}</div>` : '';
 
 // ---- À propos ----
-const NEWS = ['Choix de l’icône dans les réglages : fond noir, fond blanc ou sans fond'];
+const NEWS = ['Dans À propos, un clic sur « C’est la dernière version » relance la recherche'];
 let seen = 0, look = ''; // dernière vérification réussie ; look : '' | 'on' (en cours) | 'ko' (échec)
 const abState = () => {
   const u = S.upd, tag = (c, t) => `<span class="tag"><i class="dot ${c}"></i>${t}</span>`;
@@ -271,14 +271,19 @@ const abState = () => {
   if (u) return tag('w', `Version ${esc(u.version)} disponible`) + act('update', u.installed ? 'Mettre à jour' : 'Télécharger', 'p t2');
   if (look === 'on') return tag('w', 'Vérification…');
   if (look === 'ko') return tag('x', 'Vérification impossible') + act('abchk', 'Réessayer', 't t2');
-  return seen ? tag('', 'C’est la dernière version') : act('abchk', 'Vérifier les mises à jour', 't2');
+  return seen ? '<button class="tag" data-a="abchk" title="Chercher une mise à jour"><i class="dot"></i>C’est la dernière version</button>' : act('abchk', 'Vérifier les mises à jour', 't2');
 };
 const abDraw = () => { if ($('#abst')) $('#abst').innerHTML = abState(); };
+const pause = t => new Promise(r => setTimeout(r, t));
 async function abCheck() {
   if (look === 'on') return;
+  const had = $('#abst')?.contains(document.activeElement);
   look = 'on'; abDraw();
-  try { await call('checkUpdate'); seen = Date.now(); look = ''; } catch { look = 'ko'; }
+  // Une réponse trop rapide donnerait l'impression que rien ne s'est passé.
+  const [r] = await Promise.allSettled([call('checkUpdate'), pause(700)]);
+  if (r.status === 'fulfilled') { seen = Date.now(); look = ''; } else { seen = 0; look = 'ko'; }
   abDraw();
+  if (had) $('#abst button')?.focus();
 }
 const about = () => {
   if (Date.now() - seen > 6e5) seen = 0; // au-delà de 10 minutes, on revérifie
